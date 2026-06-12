@@ -1,0 +1,52 @@
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.7.2
+  environment:
+    AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    PYTHONPATH: /opt/airflow/backend:/opt/airflow/backend/app
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+    AIRFLOW__CORE__FERNET_KEY: ""
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "True"
+    DATABASE_URL: postgresql://postgres:admin@host.docker.internal:5432/findurway
+    ADZUNA_APP_ID: 548b8083
+    ADZUNA_APP_KEY: 8e4c6b877fbee36db3224141eb81ebff
+    FRANCE_TRAVAIL_CLIENT_ID: PAR_findurway_08f4a39c715985b2df5651d481f0651820da1e85ea5a6d3b1668224eddadf8fe
+    FRANCE_TRAVAIL_CLIENT_SECRET: a81323a8af4bb6a392e665a286ec30080ad6538e5793d5cec157aafd85906bf8
+    MODEL_NAME: all-MiniLM-L6-v2
+    FRONTEND_URL: http://localhost:5173
+    HOST: 0.0.0.0
+    PORT: 8000
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ../backend:/opt/airflow/backend
+    - ./airflow_db:/opt/airflow/db
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  airflow-webserver:
+    <<: *airflow-common
+    ports:
+      - "8080:8080"
+    command: >
+      bash -c "
+        pip install -q pydantic-settings httpx sqlalchemy psycopg2-binary python-dotenv;
+        airflow db migrate 2>/dev/null;
+        airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com 2>/dev/null || true;
+        airflow webserver
+      "
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: >
+      bash -c "
+        pip install -q pydantic-settings httpx sqlalchemy psycopg2-binary python-dotenv;
+        airflow db migrate 2>/dev/null;
+        airflow scheduler
+      "
+    restart: unless-stopped
+    depends_on:
+      airflow-webserver:
+        condition: service_started
