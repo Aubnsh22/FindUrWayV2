@@ -1,2 +1,9 @@
 backend/venv/
 frontend/node_modules/
+**/.env
+**/.env.local
+**/.env.*.local
+**/airflow.db
+**/*.log
+**/__pycache__/
+**/simple_auth_manager_passwords.json.generated
